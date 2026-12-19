@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-pay-guard"
+version = "0.1.0"
+description = "Idempotency, spend caps, dual-control approvals, and signed receipts for AI agents that move money."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Srinal Earakula" }]
+keywords = [
+    "ai-agents",
+    "payments",
+    "idempotency",
+    "stripe",
+    "langgraph",
+    "mcp",
+    "audit",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+langgraph = ["langgraph>=0.2"]
+openai-agents = ["openai-agents>=0.1"]
+mcp = ["mcp>=1.0"]
+
+[project.scripts]
+agent-pay-guard = "agent_pay_guard.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/srinal-earakula/agent-pay-guard"
+Issues = "https://github.com/srinal-earakula/agent-pay-guard/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+agent_pay_guard = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-q", "--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
