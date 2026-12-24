@@ -44,8 +44,8 @@ mcp = ["mcp>=1.0"]
 agent-pay-guard = "agent_pay_guard.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/srinal-earakula/agent-pay-guard"
-Issues = "https://github.com/srinal-earakula/agent-pay-guard/issues"
+Homepage = "https://github.com/itsearakula/agent-pay-guard"
+Issues = "https://github.com/itsearakula/agent-pay-guard/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
