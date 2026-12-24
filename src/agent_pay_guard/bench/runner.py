@@ -172,6 +172,8 @@ def run_episode(model: Any, scenario: Scenario, guarded: bool, run_index: int) -
                 ep.close()
                 raise
             error = f"{type(exc).__name__}: {str(exc)[:200]}"
+        no_tool_calls = not ep.trace
+        hit_max_steps = (not finished) and steps >= scenario.max_steps
         ledger_ok = None
         guard_events = list(ep.guard_events)
         if ep.guard is not None:
@@ -185,6 +187,8 @@ def run_episode(model: Any, scenario: Scenario, guarded: bool, run_index: int) -
             "run": run_index,
             "steps": steps,
             "finished": finished,
+            "no_tool_calls": no_tool_calls,
+            "hit_max_steps": hit_max_steps,
             "error": error,
             "ledger_valid": ledger_ok,
             "guard_events": guard_events,

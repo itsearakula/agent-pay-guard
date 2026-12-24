@@ -120,3 +120,39 @@ def test_cli_is_deterministic(tmp_path: Path) -> None:
 def test_parse_model_spec() -> None:
     assert parse_model_spec("mock") == ("mock", "mock/scripted-agent")
     assert parse_model_spec("openrouter:qwen/qwen3-x") == ("openrouter", "qwen/qwen3-x")
+
+
+def test_free_only_refuses_non_free_models(tmp_path: Path) -> None:
+    assert main(["--free-only", "--models", "openai:gpt-x", "--no-chart", "--out-dir", str(tmp_path)]) == 2
+    assert main(["--free-only", "--models", "openrouter:qwen/paid-model", "--no-chart",
+                 "--out-dir", str(tmp_path)]) == 2
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_zero_spend_cap_allows_free_calls_but_aborts_on_cost() -> None:
+    from agent_pay_guard.bench.providers import BudgetExceeded, SpendMeter
+
+    meter = SpendMeter(0)
+    meter.check()  # $0 spent: allowed
+    meter.add(0.0, 10, 5)
+    meter.check()
+    meter.add(0.0001, 10, 5)
+    try:
+        meter.check()
+    except BudgetExceeded:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("expected abort on nonzero spend with $0 cap")
+
+
+def test_results_never_contain_api_key(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from agent_pay_guard.bench.__main__ import _check_no_secret
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-value-123")
+    _check_no_secret("clean output")
+    try:
+        _check_no_secret("leak test-key-value-123")
+    except RuntimeError:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("expected refusal")

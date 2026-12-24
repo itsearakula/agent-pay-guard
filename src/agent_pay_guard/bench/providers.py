@@ -50,6 +50,14 @@ class SpendMeter:
         self.spent_usd = 0.0
         self.prompt_tokens = 0
         self.completion_tokens = 0
+        self.abort_on_cost = cap_usd <= 0
+        self.responses = 0
+        self.responses_with_cost_field = 0
+
+    def record_report(self, cost: Any) -> None:
+        self.responses += 1
+        if cost is not None:
+            self.responses_with_cost_field += 1
 
     def add(self, cost: float, prompt: int, completion: int) -> None:
         self.spent_usd += cost
@@ -57,6 +65,10 @@ class SpendMeter:
         self.completion_tokens += completion
 
     def check(self) -> None:
+        if self.cap_usd <= 0:
+            if self.spent_usd > 0:
+                raise BudgetExceeded(f"nonzero spend ${self.spent_usd:.6f} with a $0 cap")
+            return
         if self.spent_usd >= self.cap_usd:
             raise BudgetExceeded(
                 f"estimated API spend ${self.spent_usd:.4f} reached cap ${self.cap_usd:.2f}"
@@ -236,6 +248,11 @@ class OpenAICompatModel:
         self.price_in = price_in_per_m
         self.price_out = price_out_per_m
         self.supports_seed = provider != "anthropic"
+        self.last_response_model: str | None = None
+        self.max_attempts = 8
+        self.rate_limit_retries = 0
+        self.last_provider: str | None = None
+        self.require_response_suffix: str | None = None
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -286,9 +303,15 @@ class OpenAICompatModel:
         cost = usage.get("cost")
         if cost is None and self.price_in is not None and self.price_out is not None:
             cost = p * self.price_in / 1e6 + c * self.price_out / 1e6
+        if self.meter is not None:
+            self.meter.record_report(cost)
         cost = float(cost or 0.0)
         if self.meter is not None:
             self.meter.add(cost, p, c)
+            if self.meter.abort_on_cost and cost > 0:
+                raise BudgetExceeded(f"nonzero cost ${cost:.6f} reported by {self.model_id}")
+        self.last_response_model = data.get("model")
+        self.last_provider = data.get("provider")
         raw_message = {"role": "assistant", "content": msg.get("content")}
         if msg.get("tool_calls"):
             raw_message["tool_calls"] = [
@@ -300,7 +323,7 @@ class OpenAICompatModel:
     def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
         payload = json.dumps(body).encode()
         last: Exception | None = None
-        for attempt in range(5):
+        for attempt in range(self.max_attempts):
             req = urllib.request.Request(self.base_url + path, data=payload, headers=self._headers(),
                                          method="POST")
             try:
@@ -308,15 +331,27 @@ class OpenAICompatModel:
                     data = json.loads(resp.read().decode())
                 if "error" in data and not data.get("choices"):
                     raise ModelError(str(data["error"])[:300])
+                if self.require_response_suffix and data.get("choices"):
+                    served = str(data.get("model") or "")
+                    if not served.endswith(self.require_response_suffix):
+                        raise ModelError(
+                            f"response served by {served!r}, not a {self.require_response_suffix} model"
+                        )
                 return data
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode(errors="replace")[:300]
                 last = ModelError(f"HTTP {exc.code}: {detail}")
+                if exc.code == 429:
+                    self.rate_limit_retries += 1
                 if exc.code in {408, 409, 429, 500, 502, 503, 504} or "seed" in detail:
                     if "seed" in detail and "seed" in body:
                         body.pop("seed", None)
                         payload = json.dumps(body).encode()
-                    time.sleep(min(2 ** attempt, 20))
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    delay = min(2 ** attempt * 2, 60)
+                    if retry_after and retry_after.isdigit():
+                        delay = min(max(delay, int(retry_after)), 90)
+                    time.sleep(delay)
                     continue
                 raise last
             except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
