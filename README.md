@@ -9,7 +9,7 @@ Production agents built on LangGraph, the OpenAI Agents SDK, or MCP servers retr
 ## 30-second quickstart
 
 ```bash
-pip install agent-pay-guard
+pip install git+https://github.com/itsearakula/agent-pay-guard
 agent-pay-guard demo
 ```
 
