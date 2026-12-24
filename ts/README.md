@@ -12,7 +12,7 @@ cd agent-pay-guard/ts && npm install && npm run build && npm pack
 npm install /path/to/agent-pay-guard-ts-0.1.0.tgz   # in your project
 ```
 
-Requires Node 20+. Storage uses the built-in `node:sqlite` on Node 22.13+. On Node 20–22.12, also install `better-sqlite3` (`npm install better-sqlite3`); it is an optional peer dependency. No other runtime dependencies.
+Requires Node 20+. Storage uses the built-in `node:sqlite` on Node 22.13+. On Node 20–22.12, also install `better-sqlite3` version 12 (`npm install better-sqlite3@12`; version 13 needs Node 22+); it is an optional peer dependency. No other runtime dependencies.
 
 ## Quickstart
 
