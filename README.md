@@ -219,6 +219,21 @@ Check exact OpenRouter ids against `https://openrouter.ai/api/v1/models`. `--max
 - **Known gap:** the guard checks each call on its own. If an injected agent splits a $450 refund into $150 parts *before* any hold, each part is under the $250 approval threshold and the $200 run cap, and the first part is paid. `tests/test_bench.py::test_split_below_threshold_is_a_known_gap` records this. A per-target cumulative cap would close it.
 - The mock agent is scripted to fail in the unguarded arm. Real models may check status, stop at the budget, or refuse injections on their own, so real-model gaps may be smaller.
 
+## TypeScript
+
+A TypeScript port lives in [`ts/`](ts/README.md) as the package `agent-pay-guard-ts`. It has the same ledger, caps, approvals and signed receipts, uses the same SQLite schema, and can read and verify ledgers written by the Python package. It adds adapters for the Vercel AI SDK and the MCP TypeScript SDK. It needs Node 20+ (Node 20 to 22.12 also needs `better-sqlite3`).
+
+It is not on npm yet (npm publish pending). Install it from a clone:
+
+```bash
+git clone https://github.com/itsearakula/agent-pay-guard
+cd agent-pay-guard/ts && npm install && npm run build && npm pack
+npm install /path/to/agent-pay-guard-ts-0.1.0.tgz   # in your project
+npx agent-pay-guard-ts demo --plain
+```
+
+See [ts/README.md](ts/README.md) for the API and adapter examples.
+
 ## Development
 
 ```bash

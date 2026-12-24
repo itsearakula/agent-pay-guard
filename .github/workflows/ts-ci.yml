@@ -1,0 +1,37 @@
+name: ts-ci
+
+on:
+  push:
+    paths:
+      - "ts/**"
+      - "src/agent_pay_guard/**"
+      - ".github/workflows/ts-ci.yml"
+  pull_request:
+    paths:
+      - "ts/**"
+      - "src/agent_pay_guard/**"
+      - ".github/workflows/ts-ci.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    defaults:
+      run:
+        working-directory: ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npm pack --dry-run

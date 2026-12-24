@@ -1,0 +1,86 @@
+{
+  "name": "agent-pay-guard-ts",
+  "version": "0.1.0",
+  "description": "Idempotency, spend caps, dual-control approvals, and signed receipts for AI agents that move money (TypeScript port of agent-pay-guard).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Srinal Earakula",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itsearakula/agent-pay-guard.git",
+    "directory": "ts"
+  },
+  "homepage": "https://github.com/itsearakula/agent-pay-guard/tree/main/ts",
+  "keywords": [
+    "ai-agents",
+    "payments",
+    "idempotency",
+    "vercel-ai-sdk",
+    "mcp",
+    "audit"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./ai-sdk": {
+      "types": "./dist/adapters/ai-sdk.d.ts",
+      "import": "./dist/adapters/ai-sdk.js"
+    },
+    "./mcp": {
+      "types": "./dist/adapters/mcp.d.ts",
+      "import": "./dist/adapters/mcp.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "agent-pay-guard-ts": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit",
+    "test": "vitest run",
+    "prepack": "npm run build",
+    "demo": "npm run build && node dist/cli.js demo --plain"
+  },
+  "peerDependencies": {
+    "@modelcontextprotocol/sdk": ">=1",
+    "ai": ">=4",
+    "better-sqlite3": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "ai": {
+      "optional": true
+    },
+    "@modelcontextprotocol/sdk": {
+      "optional": true
+    },
+    "better-sqlite3": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^22.20.8",
+    "ai": "^7.1.20",
+    "better-sqlite3": "^13.2.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}
