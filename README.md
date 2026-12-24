@@ -9,9 +9,9 @@
 
 ![agent-pay-guard chaos demo — $830 unguarded double-refund vs $185 guarded with SQLite ledger](assets/demo.gif)
 
-**Stop AI agents from silently moving money twice.** `agent-pay-guard` wraps Stripe refunds, payouts, charges, and invoice payments with a deterministic idempotency ledger, hard spend caps, dual-control approval holds, and a signed receipt chain you can verify after the fact.
+**Hard spend caps, approval holds and a signed audit trail for AI agents that move money.** `agent-pay-guard` wraps Stripe refunds, payouts, charges, and invoice payments. Every money-moving call is checked against hard per-action, per-run and daily spend caps before it reaches the payment API. Amounts above your approval threshold are held for a second person to approve or reject (dual control). Every allow, hold, replay and block is written to an HMAC-signed, SHA-256 hash-chained receipt log that `verify_ledger()` can check for tampering afterwards.
 
-Production agents built on LangGraph, the OpenAI Agents SDK, or MCP servers retry tool calls when the network times out. If Stripe already processed the refund, that retry becomes a second refund. Runaway loops blow through daily budgets. And when finance asks *why* the agent paid, there is often no tamper-evident trail.
+Agents built on LangGraph, the OpenAI Agents SDK, or MCP servers can loop, retry, or be steered by text they read. A runaway loop can pay past the budget, and an injected instruction can push through a payment that should have needed a human. Caps and approval holds stop those calls before money moves, and the receipt chain shows finance exactly what the agent tried, what was blocked, and who approved the rest. An idempotency ledger is also included: if a timeout retry repeats a payment, the original result is replayed instead of paying twice. It is one control among several. The first real-model benchmark runs are partial, and in them the one model that completed runs checked payment status and did not retry on its own (see [Pay-twice benchmark](#pay-twice-benchmark)).
 
 ## 30-second quickstart
 
@@ -34,10 +34,10 @@ The demo runs a customer-support refund agent against a simulated Stripe API tha
 
 | Control | Behavior |
 | --- | --- |
-| Idempotency ledger | SHA-256 of `(action_type, target_id, amount_cents, currency, intent_key)`. Timeout retries return the cached result (or raise `DuplicateActionBlocked`). |
 | Spend caps | `max_per_action_cents`, `max_per_run_cents`, and `max_daily_cents` are enforced **before** the payment API is called. |
 | Dual control | Amounts above `approval_threshold_cents` enter `PENDING_APPROVAL` with a structured token. Approve or reject from Python or the CLI. |
 | Signed receipts | Every allow, replay, hold, and block appends an HMAC-SHA256 / SHA-256 hash-chained JSON receipt. `verify_ledger()` detects tampering. |
+| Idempotency ledger | SHA-256 of `(action_type, target_id, amount_cents, currency, intent_key)`. Timeout retries return the cached result (or raise `DuplicateActionBlocked`). |
 
 Runtime dependencies: Python 3.10+ standard library and SQLite. LangGraph, OpenAI Agents SDK, and MCP adapters are optional.
 
