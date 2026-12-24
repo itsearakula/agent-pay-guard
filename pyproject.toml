@@ -39,6 +39,7 @@ dev = ["pytest>=8"]
 langgraph = ["langgraph>=0.2"]
 openai-agents = ["openai-agents>=0.1"]
 mcp = ["mcp>=1.0"]
+bench = ["matplotlib>=3.7"]
 
 [project.scripts]
 agent-pay-guard = "agent_pay_guard.cli:main"
